@@ -1,0 +1,18 @@
+# Módulos excluidos en esta versión
+AlertaSubasta_Logger/
+
+# SavedVariables y backups locales
+SavedVariables/
+*.lua.bak
+*.bak
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
