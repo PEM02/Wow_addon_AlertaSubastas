@@ -483,32 +483,32 @@ function API:InitUI()
     pVentas:SetPoint("TOPLEFT", uiFrame, "TOPLEFT", SIDE_PAD, CONTENT_TOP_Y)
     pVentas:SetPoint("BOTTOMRIGHT", uiFrame, "BOTTOMRIGHT", -SIDE_PAD, 30)
 
-    local sVResumen   = CrearSeccion(pVentas, "RESUMEN", nil, initContentW)
-    local sVRecientes = CrearSeccion(pVentas, "NOTIFICACIONES DE VENTAS", sVResumen.body, initContentW)
-    local sVCobros    = CrearSeccion(pVentas, "ÚLTIMOS COBROS (SESIÓN)", sVRecientes.body, initContentW)
-    pVentas.sections  = { sVResumen, sVRecientes, sVCobros }
+    local sVResumen         = CrearSeccion(pVentas, "RESUMEN", nil, initContentW)
+    local sVRecientes       = CrearSeccion(pVentas, "NOTIFICACIONES DE VENTAS", sVResumen.body, initContentW)
+    local sVCobros          = CrearSeccion(pVentas, "ÚLTIMOS COBROS (SESIÓN)", sVRecientes.body, initContentW)
+    pVentas.sections        = { sVResumen, sVRecientes, sVCobros }
 
     uiFrame.ventasResumen   = sVResumen.body
     uiFrame.ventasRecientes = sVRecientes.body
     uiFrame.ventasCobros    = sVCobros.body
 
     -- Panel 2: Estadísticas
-    local pStats = CreateFrame("Frame", nil, uiFrame)
+    local pStats            = CreateFrame("Frame", nil, uiFrame)
     pStats:SetPoint("TOPLEFT", uiFrame, "TOPLEFT", SIDE_PAD, CONTENT_TOP_Y)
     pStats:SetPoint("BOTTOMRIGHT", uiFrame, "BOTTOMRIGHT", -SIDE_PAD, 30)
     pStats:Hide()
 
-    local sSItems   = CrearSeccion(pStats, "ARTÍCULOS QUE MÁS ORO GENERARON", nil, initContentW)
-    local sSBuyers  = CrearSeccion(pStats, "COMPRADOR MÁS FRECUENTE Y ARTÍCULO", sSItems.body, initContentW)
-    local sSDaily   = CrearSeccion(pStats, "GANANCIAS POR DÍA (ÚLTIMOS 5)", sSBuyers.body, initContentW)
-    pStats.sections = { sSItems, sSBuyers, sSDaily }
+    local sSItems       = CrearSeccion(pStats, "ARTÍCULOS QUE MÁS ORO GENERARON", nil, initContentW)
+    local sSBuyers      = CrearSeccion(pStats, "COMPRADOR MÁS FRECUENTE Y ARTÍCULO", sSItems.body, initContentW)
+    local sSDaily       = CrearSeccion(pStats, "GANANCIAS POR DÍA (ÚLTIMOS 5)", sSBuyers.body, initContentW)
+    pStats.sections     = { sSItems, sSBuyers, sSDaily }
 
     uiFrame.statsItems  = sSItems.body
     uiFrame.statsBuyers = sSBuyers.body
     uiFrame.statsDaily  = sSDaily.body
 
     -- Panel 3: Caché
-    local pCache = CreateFrame("Frame", nil, uiFrame)
+    local pCache        = CreateFrame("Frame", nil, uiFrame)
     pCache:SetPoint("TOPLEFT", uiFrame, "TOPLEFT", SIDE_PAD, CONTENT_TOP_Y)
     pCache:SetPoint("BOTTOMRIGHT", uiFrame, "BOTTOMRIGHT", -SIDE_PAD, 30)
     pCache:Hide()

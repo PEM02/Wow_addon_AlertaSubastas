@@ -46,6 +46,16 @@
 | `/as cooldown <seconds>` | Set the live alert grouping window (`0` = instant alerts, default: `60`) |
 | `/as limite <KB>` | Set the personal cache limit in KB (minimum `5`, default: `1024` / 1 MB) |
 | `/as limpiar` | Open the confirmation dialog to clear the personal cache |
+| `/as debug` | Toggle live sale event & sound debug messages in chat |
+
+---
+
+## Known Limitations
+
+- **Live alerts inside dungeons, raids, or combat (WoW Secret Values)**:
+  - On modern WoW clients (`12.0+` / Forever `16001`), Blizzard converts `CHAT_MSG_SYSTEM` payloads into protected `<secret string>` values while inside dungeons, raids, or active combat. Blizzard's default chat frame can still display the system message, but **no addon is allowed to read or parse it**.
+  - Because of this client-side restriction, live sound/screen alerts may not fire during instanced content or combat (unless `AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION` fires cleanly).
+  - **No sales or stats are lost**: all earnings, item counts, daily totals, and buyer tracking are recorded reliably from the mailbox API when you open or collect your mail.
 
 ---
 
@@ -62,4 +72,4 @@ AlertaSubasta/
 
 ## Author
 
-- **Reve** — Version `1.0.0`
+- **Reve** — Version `1.1.0`

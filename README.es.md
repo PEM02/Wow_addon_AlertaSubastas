@@ -46,6 +46,16 @@
 | `/as cooldown <segundos>` | Configura la ventana de agrupación en vivo (`0` = sin agrupación, por defecto `60`) |
 | `/as limite <KB>` | Cambia el límite de caché personal en KB (mínimo `5`, por defecto `1024` / 1 MB) |
 | `/as limpiar` | Abre el diálogo de confirmación para limpiar el caché personal |
+| `/as debug` | Activa o desactiva mensajes de diagnóstico de eventos y sonido en el chat |
+
+---
+
+## Limitaciones conocidas
+
+- **Alertas en vivo dentro de mazmorras, bandas o combate (*Secret Values*)**:
+  - En clientes modernos de WoW (`12.0+` / Forever `16001`), Blizzard convierte los mensajes de `CHAT_MSG_SYSTEM` en `<secret string>` cuando estás dentro de mazmorras, bandas o en combate activo. El chat nativo del juego sí puede mostrarlos, pero **ningún addon tiene permiso para leerlos o procesarlos**.
+  - Por esta restricción del cliente, las alertas sonoras o en pantalla en tiempo real pueden no dispararse dentro de instancias o combate (salvo que el cliente dispare `AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION` sin bloqueo).
+  - **No se pierde ninguna venta ni estadística**: toda la contabilidad real (oro neto, cantidades, totales diarios y compradores) se registra directamente desde el buzón al abrir o cobrar tus correos.
 
 ---
 
@@ -62,4 +72,4 @@ AlertaSubasta/
 
 ## Autor
 
-- **Reve** — Versión `1.0.0`
+- **Reve** — Versión `1.1.0`

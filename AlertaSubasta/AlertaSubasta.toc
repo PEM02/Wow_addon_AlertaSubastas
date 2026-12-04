@@ -2,7 +2,7 @@
 ## Title: AlertaSubasta
 ## Notes: Alertas de subasta agrupadas, notificaciones de compradores y mini auditor personal.
 ## Author: Reve
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: AlertaSubastaDB
 
 AlertaSubasta.lua

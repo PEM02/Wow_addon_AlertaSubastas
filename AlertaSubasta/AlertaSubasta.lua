@@ -70,14 +70,26 @@ local function AhoraUnix()
     return (GetServerTime and GetServerTime()) or time()
 end
 
--- Separa "Cuero ligero (20)" -> "Cuero ligero", 20
+-- En clientes modernos (12.0+ / Forever), eventos como CHAT_MSG_SYSTEM dentro de instancias
+-- envían "secret strings" que lanzan error si un addon intenta leerlos o hacer :match()
+local function EsAccesible(val)
+    if val == nil then return false end
+    if issecretvalue and issecretvalue(val) then return false end
+    if canaccessvalue and not canaccessvalue(val) then return false end
+    return true
+end
+
+-- Separa "Cuero ligero (20)" -> "Cuero ligero", 20 (limpiando enlaces/colores si llegan)
 local function ExtraerNombreYCantidad(raw)
     if not raw or raw == "" then return nil, nil end
-    local base, cantStr = raw:match("^(.-)%s*%((%d+)%)$")
+    local clean = raw:gsub("|H.-|h%[(.-)%]|h", "%1")
+    clean = clean:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    clean = clean:gsub("^%s+", ""):gsub("%s+$", "")
+    local base, cantStr = clean:match("^(.-)%s*%((%d+)%)$")
     if base and base ~= "" and cantStr then
         return base, tonumber(cantStr)
     end
-    return raw, nil
+    return clean, nil
 end
 
 local function FormatearOro(cobre)
@@ -338,7 +350,8 @@ local function SincronizarRecientesDesdeBuzon()
                         or (subjQty and subjQty > 0 and subjQty)
                         or 1
                     local esAnonimo         = (not playerName or playerName == "")
-                    local comprador         = esAnonimo and (commerceAuction and "Mercado" or "Desconocido") or playerName
+                    local comprador         = esAnonimo and (commerceAuction and "Mercado" or "Desconocido") or
+                        playerName
                     local cut               = consignment or 0
                     local gross             = (bid and bid > 0) and bid or (money + cut - (deposit or 0))
                     local net               = math.max(0, gross - cut)
@@ -387,10 +400,38 @@ end
 -- =========================================================
 -- 1. ALERTAS EN VIVO (Leading + Throttle configurable 60s)
 -- =========================================================
-local function DispararAlertaVivo(textoPantalla, textoChat)
+local ultimoAvisoVentaTS = 0
+local debugMode = false
+
+local function DebugLog(msg)
+    if debugMode then
+        print("|cffffcc00[AlertaSubasta Debug]|r " .. tostring(msg))
+    end
+end
+
+local function ReproducirSonidoVenta()
     local coinSound = (SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND) or 120
-    PlaySound(coinSound, "Master")
-    RaidNotice_AddMessage(RaidWarningFrame, textoPantalla, ChatTypeInfo["RAID_WARNING"])
+    local willPlay = false
+    if PlaySound then
+        willPlay = PlaySound(coinSound, "Master")
+        if not willPlay then
+            willPlay = PlaySound(coinSound)
+        end
+    end
+    if not willPlay and PlaySoundFile then
+        willPlay = PlaySoundFile(567428, "Master")
+    end
+    DebugLog("Sonido ID=" .. tostring(coinSound) .. " willPlay=" .. tostring(willPlay))
+end
+
+local function DispararAlertaVivo(textoPantalla, textoChat)
+    ReproducirSonidoVenta()
+    local color = (ChatTypeInfo and ChatTypeInfo["RAID_WARNING"]) or { r = 1, g = 0.82, b = 0 }
+    if RaidNotice_AddMessage and RaidWarningFrame then
+        RaidNotice_AddMessage(RaidWarningFrame, textoPantalla, color)
+    elseif UIErrorsFrame and UIErrorsFrame.AddMessage then
+        UIErrorsFrame:AddMessage(textoPantalla, color.r or 1, color.g or 0.82, color.b or 0, 1.0)
+    end
     print("|cff00ff00[AlertaSubasta]|r " .. textoChat)
 end
 
@@ -760,13 +801,14 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("BAG_UPDATE_DELAYED")
 frame:RegisterEvent("CHAT_MSG_SYSTEM")
+pcall(frame.RegisterEvent, frame, "AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION")
 frame:RegisterEvent("MAIL_SHOW")
 frame:RegisterEvent("MAIL_INBOX_UPDATE")
 frame:RegisterEvent("MAIL_SUCCESS")
 frame:RegisterEvent("MAIL_CLOSED")
 frame:RegisterEvent("AUCTION_HOUSE_SHOW")
 
-frame:SetScript("OnEvent", function(self, event, arg1)
+frame:SetScript("OnEvent", function(self, event, arg1, arg2)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         InitDB()
         IndexarBolsas()
@@ -774,10 +816,39 @@ frame:SetScript("OnEvent", function(self, event, arg1)
     elseif event == "BAG_UPDATE_DELAYED" then
         IndexarBolsas()
     elseif event == "CHAT_MSG_SYSTEM" and SOLD_CHAT_PATTERN then
-        local rawItem = arg1 and arg1:match(SOLD_CHAT_PATTERN)
+        if not EsAccesible(arg1) then
+            DebugLog("CHAT_MSG_SYSTEM bloqueado por WoW (secret string).")
+            return
+        end
+        local msgLimpio = type(arg1) == "string" and arg1:gsub("[%s\r\n]+$", "") or ""
+        local rawItem = msgLimpio:match(SOLD_CHAT_PATTERN)
         if rawItem then
+            ultimoAvisoVentaTS = GetTime and GetTime() or 0
             local cleanName = ExtraerNombreYCantidad(rawItem) or rawItem
+            DebugLog("Venta detectada via CHAT_MSG_SYSTEM: " .. tostring(cleanName))
             EncolarVentaEnVivo(cleanName)
+        end
+    elseif event == "AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION" then
+        if not EsAccesible(arg1) then
+            DebugLog("AH_FORMATTED_NOTIFICATION bloqueado (secret value).")
+            return
+        end
+        local soldEnum = (Enum and Enum.AuctionHouseNotification and Enum.AuctionHouseNotification.AuctionSold) or 4
+        DebugLog("AH_FORMATTED_NOTIFICATION tipo=" .. tostring(arg1))
+        if arg1 == soldEnum then
+            local nombreTexto = nil
+            if EsAccesible(arg2) and type(arg2) == "string" and arg2 ~= "" then
+                local msgLimpio = arg2:gsub("[%s\r\n]+$", "")
+                local rawItem = (SOLD_CHAT_PATTERN and msgLimpio:match(SOLD_CHAT_PATTERN)) or msgLimpio
+                nombreTexto = ExtraerNombreYCantidad(rawItem) or rawItem
+            end
+            C_Timer.After(0.15, function()
+                local ahora = GetTime and GetTime() or 0
+                if (ahora - ultimoAvisoVentaTS) < 1.5 then return end
+                ultimoAvisoVentaTS = ahora
+                DebugLog("Venta detectada via AH_FORMATTED_NOTIFICATION: " .. tostring(nombreTexto))
+                EncolarVentaEnVivo(nombreTexto or "Subasta vendida")
+            end)
         end
     elseif event == "MAIL_SHOW" then
         InstalarHooksBuzonUI()
@@ -848,8 +919,12 @@ SlashCmdList["ALERTASUBASTA"] = function(msg)
         end
     elseif cmd == "limpiar" then
         StaticPopup_Show("ALERTASUBASTA_CLEAR_CACHE")
+    elseif cmd == "debug" then
+        debugMode = not debugMode
+        print("|cff00ff00[AlertaSubasta]|r Modo debug " ..
+            (debugMode and "|cff55ff55ACTIVADO|r" or "|cffff5555DESACTIVADO|r") .. ".")
     else
         print(
-            "|cff00ff00[AlertaSubasta]|r Comandos: /as (ventana), /as test, /as cooldown <seg>, /as limite <KB>, /as limpiar")
+            "|cff00ff00[AlertaSubasta]|r Comandos: /as (ventana), /as test, /as cooldown <seg>, /as limite <KB>, /as limpiar, /as debug")
     end
 end
